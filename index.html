@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>アナログはかり（1kg / 2kg）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --worktop-1:#e9e6de; --worktop-2:#d9d4c8;
+    --chassis-1:#2b3242; --chassis-2:#161b26;
+    --enamel:#fbfaf6; --enamel-edge:#e9e3d6;
+    --ink:#1b2230; --ink-soft:#5a6273;
+    --needle:#e23a2c; --needle-dark:#a81b13;
+    --brass:#e0a23b; --brass-dark:#b97f23;
+    --screen-dark:#0c1512; --screen-glow:#7cf1c6;
+    --ok:#43c08a; --ng:#ef8a5a;
+    --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    color:var(--ink);
+    background:radial-gradient(120% 90% at 50% -10%, #f3f1ea 0%, var(--worktop-1) 45%, var(--worktop-2) 100%);
+    min-height:100%; display:flex; align-items:flex-start; justify-content:center;
+    padding:24px 14px 48px;
+  }
+  .stage{width:100%;max-width:560px}
+  .titlebar{text-align:center;margin-bottom:16px}
+  .titlebar .eyebrow{font-size:12px;letter-spacing:.32em;font-weight:700;color:var(--ink-soft);text-transform:uppercase;margin:0 0 4px}
+  .titlebar h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em}
+
+  .device{
+    background:linear-gradient(160deg,var(--chassis-1),var(--chassis-2));
+    border-radius:28px; padding:18px 20px 24px; color:#eef1f6;
+    box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 -2px 0 rgba(0,0,0,.35) inset,
+      0 22px 50px -18px rgba(13,18,28,.6),0 6px 16px -8px rgba(13,18,28,.5);
+  }
+
+  .modebar{display:flex;gap:4px;background:rgba(0,0,0,.30);border:1px solid var(--line);
+    border-radius:999px;padding:4px;margin:0 auto 10px;width:max-content;max-width:100%;flex-wrap:wrap;justify-content:center}
+  .modebar button{appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;
+    color:#c7ccd8;background:transparent;padding:8px 14px;border-radius:999px;letter-spacing:.02em;transition:.18s}
+  .modebar button.active{color:#3a2a08;background:linear-gradient(180deg,#f0b653,var(--brass));
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 2px 6px rgba(0,0,0,.3)}
+  .modebar button:focus-visible{outline:2px solid var(--screen-glow);outline-offset:2px}
+
+  .range{display:flex;gap:4px;background:rgba(0,0,0,.22);border:1px solid var(--line);
+    border-radius:999px;padding:4px;width:max-content;margin:0 auto 16px}
+  .range button{appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;
+    color:#aab1c0;background:transparent;padding:7px 16px;border-radius:999px;transition:.18s}
+  .range button .u{font-size:10px;opacity:.7;margin-left:2px}
+  .range button.active{color:#13211c;background:rgba(124,241,198,.85);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .range button:focus-visible{outline:2px solid var(--screen-glow);outline-offset:2px}
+  .range.hide{display:none}
+
+  .dialwrap{display:flex;justify-content:center}
+  .dial{width:100%;max-width:380px;height:auto;touch-action:none;outline:none}
+  .dial:focus-visible .bezel{stroke:var(--screen-glow)}
+  .needleHit{cursor:grab}
+  .dial.locked .needleHit{cursor:default}
+  .needleHit:active{cursor:grabbing}
+
+  .screen{margin:18px auto 0;max-width:320px;background:linear-gradient(180deg,#0a120f,var(--screen-dark));
+    border:1px solid rgba(0,0,0,.6);border-radius:14px;padding:10px 18px 12px;text-align:center;
+    box-shadow:0 2px 10px rgba(0,0,0,.4) inset,0 1px 0 rgba(255,255,255,.06);transition:box-shadow .25s}
+  .screen .label{font-size:11px;letter-spacing:.3em;color:#3f5a4f;font-weight:700;text-transform:uppercase;margin-bottom:2px;transition:.25s}
+  .screen .value{font-family:"Klee One","Zen Kaku Gothic New",serif;font-weight:600;font-size:34px;line-height:1.1;color:#2c4a3f;transition:.25s}
+  .screen.lit .label{color:#5fae90}
+  .screen.lit .value{color:var(--screen-glow);text-shadow:0 0 8px rgba(124,241,198,.55),0 0 2px rgba(124,241,198,.9)}
+  .screen.lit{box-shadow:0 2px 10px rgba(0,0,0,.4) inset,0 0 0 1px rgba(124,241,198,.18),0 0 16px -4px rgba(124,241,198,.25)}
+
+  /* mode panel */
+  .panel{margin-top:18px}
+  .q{font-family:"Klee One","Zen Kaku Gothic New",serif;font-weight:600;text-align:center;font-size:18px;color:#eef1f6;margin:0 0 12px}
+  .inputrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;
+    font-family:"Klee One",serif;font-weight:600;font-size:20px;color:#eef1f6}
+  .inputrow input{width:86px;font-family:"Klee One",serif;font-weight:600;font-size:22px;text-align:center;
+    padding:8px 6px;border-radius:10px;border:none;background:#fbfaf6;color:#1b2230;
+    box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 2px 6px rgba(0,0,0,.3)}
+  .inputrow input:focus-visible{outline:3px solid var(--screen-glow);outline-offset:1px}
+
+  .pad{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+  .btn{appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;
+    padding:11px 16px;border-radius:12px;transition:transform .08s,filter .15s,background .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--screen-glow);outline-offset:2px}
+  .btn.primary{color:#3a2a08;background:linear-gradient(180deg,#f0b653,var(--brass));
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 3px 8px -2px rgba(0,0,0,.4)}
+  .btn.primary:hover{filter:brightness(1.04)}
+  .btn.ghost{color:#dfe4ee;background:rgba(255,255,255,.06);box-shadow:0 0 0 1px var(--line) inset}
+  .btn.ghost:hover{background:rgba(255,255,255,.12)}
+  .btn.reveal{color:var(--screen-glow);background:rgba(124,241,198,.08);box-shadow:0 0 0 1px rgba(124,241,198,.3) inset}
+  .btn.reveal:hover{background:rgba(124,241,198,.16)}
+
+  .feedback{font-family:"Klee One",serif;font-weight:600;text-align:center;font-size:18px;min-height:28px;margin-top:14px}
+  .feedback.ok{color:var(--ok)} .feedback.ng{color:var(--ng)}
+  .feedback small{display:block;font-size:14px;color:#c2c8d4;margin-top:2px;font-weight:400}
+  .score{text-align:center;font-size:13px;color:#aab1c0;margin-top:10px;letter-spacing:.04em}
+
+  .obj{text-align:center;margin-bottom:8px}
+  .obj .emoji{font-size:64px;line-height:1}
+  .obj .objname{font-family:"Klee One",serif;font-weight:600;font-size:20px;color:#eef1f6;margin-top:2px}
+
+  .note{margin:16px 0 0;text-align:center;font-size:12px;color:var(--ink-soft)}
+
+  @media (max-width:420px){
+    .titlebar h1{font-size:21px}
+    .screen .value{font-size:30px}
+    .btn{font-size:13px;padding:10px 13px}
+    .obj .emoji{font-size:54px}
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="titlebar">
+      <p class="eyebrow">Weight Reading</p>
+      <h1>アナログはかり</h1>
+    </div>
+
+    <div class="device">
+      <div class="modebar" role="tablist" aria-label="モード">
+        <button data-mode="practice" class="active">れんしゅう</button>
+        <button data-mode="quiz">クイズ</button>
+        <button data-mode="predict">よそう</button>
+        <button data-mode="convert">たんいかんさん</button>
+      </div>
+
+      <div class="range" id="rangeBar" role="tablist" aria-label="はかりの種類">
+        <button id="range1" class="active">1<span class="u">kg</span></button>
+        <button id="range2">2<span class="u">kg</span></button>
+      </div>
+
+      <div class="dialwrap">
+        <svg id="dial" class="dial" viewBox="0 0 440 440" tabindex="0" role="slider" aria-label="はかりの針" aria-valuemin="0">
+          <defs>
+            <radialGradient id="faceGrad" cx="50%" cy="42%" r="62%">
+              <stop offset="0%" stop-color="#ffffff"/><stop offset="78%" stop-color="var(--enamel)"/><stop offset="100%" stop-color="var(--enamel-edge)"/>
+            </radialGradient>
+            <linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#444c5e"/><stop offset="50%" stop-color="#2a3140"/><stop offset="100%" stop-color="#10141d"/>
+            </linearGradient>
+            <radialGradient id="hubGrad" cx="40%" cy="35%" r="70%">
+              <stop offset="0%" stop-color="#fdfdfd"/><stop offset="55%" stop-color="#cdd3dd"/><stop offset="100%" stop-color="#7c8392"/>
+            </radialGradient>
+            <filter id="needleShadow" x="-40%" y="-40%" width="180%" height="180%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.28"/>
+            </filter>
+          </defs>
+          <circle cx="220" cy="220" r="212" fill="url(#bezelGrad)"/>
+          <circle class="bezel" cx="220" cy="220" r="206" fill="none" stroke="#5b6377" stroke-width="2" opacity="0.6"/>
+          <circle cx="220" cy="220" r="198" fill="url(#faceGrad)"/>
+          <circle cx="220" cy="220" r="198" fill="none" stroke="#d8d2c4" stroke-width="1.5"/>
+          <g id="ticks" stroke="var(--ink)"></g>
+          <g id="labels" fill="var(--ink)"></g>
+          <text id="unitMark" x="220" y="300" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink-soft)" letter-spacing="2" font-family='"Klee One","Zen Kaku Gothic New",serif'>g</text>
+          <g id="needle" transform="rotate(0 220 220)" filter="url(#needleShadow)">
+            <g id="needleHit" class="needleHit">
+              <polygon id="needlePoly" fill="var(--needle)" stroke="var(--needle-dark)" stroke-width="1.5"/>
+              <rect x="213" y="232" width="14" height="26" rx="6" fill="var(--needle-dark)"/>
+              <circle cx="220" cy="220" r="14" fill="url(#hubGrad)"/>
+              <circle cx="220" cy="220" r="14" fill="none" stroke="#5a6170" stroke-width="2"/>
+              <circle cx="220" cy="220" r="4.5" fill="#3a4150"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="screen" id="screen">
+        <div class="label" id="screenLabel">よみとり</div>
+        <div class="value" id="readout">– – –</div>
+      </div>
+
+      <div class="panel" id="panel"></div>
+    </div>
+
+    <p class="note" id="note">針をドラッグして回せます。矢印キーでも動かせます。</p>
+  </div>
+
+<script>
+(function(){
+  const CX=220, CY=220, R_TICK=192;
+  const svg=document.getElementById('dial');
+  const ticksG=document.getElementById('ticks');
+  const labelsG=document.getElementById('labels');
+  const needle=document.getElementById('needle');
+  const needleHit=document.getElementById('needleHit');
+  const needlePoly=document.getElementById('needlePoly');
+  const readout=document.getElementById('readout');
+  const screen=document.getElementById('screen');
+  const screenLabel=document.getElementById('screenLabel');
+  const unitMark=document.getElementById('unitMark');
+  const panel=document.getElementById('panel');
+  const rangeBar=document.getElementById('rangeBar');
+  const note=document.getElementById('note');
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const CONFIG={
+    1000:{max:1000,minor:5, mid:50, major:100, labelStep:100, big:[500]},
+    2000:{max:2000,minor:10,mid:100,major:200, labelStep:200, big:[1000], label:g=>(g===1000?'1kg':g)}
+  };
+  let cfg=CONFIG[1000];
+  let mode='practice', grams=0, dragging=false, answerHidden=true, animId=null;
+
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const toAngle=g=>g/cfg.max*360;
+  function polar(radius,deg){const rad=(deg-90)*Math.PI/180;return{x:CX+radius*Math.cos(rad),y:CY+radius*Math.sin(rad)};}
+
+  function drawScale(){
+    ticksG.innerHTML=''; labelsG.innerHTML='';
+    for(let g=0; g<cfg.max; g+=cfg.minor){
+      const deg=toAngle(g);
+      const isMajor=g%cfg.major===0, isMid=!isMajor&&g%cfg.mid===0;
+      const len=isMajor?22:isMid?13:7;
+      const p1=polar(R_TICK,deg), p2=polar(R_TICK-len,deg);
+      const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('x1',p1.x);ln.setAttribute('y1',p1.y);ln.setAttribute('x2',p2.x);ln.setAttribute('y2',p2.y);
+      ln.setAttribute('stroke-width',isMajor?3:isMid?1.6:1);ln.setAttribute('stroke-linecap','round');
+      if(!isMajor&&!isMid) ln.setAttribute('opacity','0.55');
+      ticksG.appendChild(ln);
+    }
+    const lab=cfg.label||(g=>g);
+    for(let g=0; g<cfg.max; g+=cfg.labelStep){
+      addLabel(g, lab(g), cfg.big.includes(g)?27:22);
+    }
+    addLabel(0,'0',22);
+  }
+  function addLabel(g,text,size){
+    const pos=polar(R_TICK-40,toAngle(g));
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',pos.x);t.setAttribute('y',pos.y);t.setAttribute('font-size',size);t.setAttribute('font-weight',600);
+    t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');
+    t.setAttribute('font-family','"Klee One","Zen Kaku Gothic New",serif');
+    t.textContent=text; labelsG.appendChild(t);
+  }
+  (function buildNeedle(){
+    const baseW=13,tipW=2,length=158;
+    const pts=[[CX-baseW/2,CY],[CX+baseW/2,CY],[CX+tipW/2,CY-length],[CX-tipW/2,CY-length]];
+    needlePoly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));
+  })();
+
+  function fmtG(g){return g+' g';}
+  function fmtKgG(g){ if(g>=1000){const kg=Math.floor(g/1000),rem=g%1000;return kg+' kg'+(rem?' '+rem+' g':'');} return g+' g'; }
+  function screenValue(g){ return cfg.max===1000? fmtG(g) : fmtKgG(g); }
+
+  function setNeedle(g){
+    grams=clamp(Math.round(g/cfg.minor)*cfg.minor,0,cfg.max);
+    needle.setAttribute('transform',`rotate(${toAngle(grams)} ${CX} ${CY})`);
+    svg.setAttribute('aria-valuenow',grams);svg.setAttribute('aria-valuemax',cfg.max);svg.setAttribute('aria-valuetext',screenValue(grams));
+  }
+  function animateTo(target,onDone){
+    target=clamp(Math.round(target/cfg.minor)*cfg.minor,0,cfg.max);
+    if(reduceMotion){ setNeedle(target); onDone&&onDone(); return; }
+    if(animId) cancelAnimationFrame(animId);
+    const startAngle=toAngle(grams);
+    let delta=toAngle(target)-startAngle;
+    if(delta>180)delta-=360; if(delta<-180)delta+=360;
+    const dur=700,t0=performance.now();
+    grams=target; svg.setAttribute('aria-valuenow',grams);
+    function step(now){
+      const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+      needle.setAttribute('transform',`rotate(${startAngle+delta*e} ${CX} ${CY})`);
+      if(p<1) animId=requestAnimationFrame(step);
+      else{ animId=null; setNeedle(target); onDone&&onDone(); }
+    }
+    animId=requestAnimationFrame(step);
+  }
+  function showScreen(text,lit){ readout.textContent=text; screen.classList.toggle('lit',!!lit); }
+
+  /* ---------- drag / keyboard (practice only) ---------- */
+  function angleFromEvent(e){
+    const r=svg.getBoundingClientRect();
+    let deg=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;
+    return ((deg+90)%360+360)%360;
+  }
+  needleHit.addEventListener('pointerdown',e=>{ if(mode!=='practice')return; dragging=true; if(animId)cancelAnimationFrame(animId); needleHit.setPointerCapture?.(e.pointerId); });
+  window.addEventListener('pointermove',e=>{ if(dragging&&mode==='practice'){ setNeedle(angleFromEvent(e)/360*cfg.max); if(!answerHidden) showScreen(screenValue(grams),true);} });
+  window.addEventListener('pointerup',()=>{dragging=false;});
+  svg.addEventListener('keydown',e=>{
+    if(mode!=='practice')return;
+    const step=e.shiftKey?cfg.major:cfg.minor; let used=true;
+    if(e.key==='ArrowRight'||e.key==='ArrowUp')setNeedle(grams+step);
+    else if(e.key==='ArrowLeft'||e.key==='ArrowDown')setNeedle(grams-step);
+    else if(e.key==='Home')setNeedle(0);
+    else if(e.key==='End')setNeedle(cfg.max);
+    else used=false;
+    if(used){ if(!answerHidden) showScreen(screenValue(grams),true); e.preventDefault(); }
+  });
+
+  /* ---------- helpers for inputs ---------- */
+  function inputsHTML(twoFields){
+    if(twoFields) return `<input id="ansKg" type="number" min="0" max="2" inputmode="numeric" aria-label="キログラム"> kg <input id="ansG" type="number" min="0" max="999" inputmode="numeric" aria-label="グラム"> g`;
+    return `<input id="ansG" type="number" min="0" inputmode="numeric" aria-label="グラム"> g`;
+  }
+  function readAnswer(twoFields){
+    const g=document.getElementById('ansG');
+    if(twoFields){
+      const kg=document.getElementById('ansKg');
+      if(kg.value.trim()===''&&g.value.trim()==='')return null;
+      return (parseInt(kg.value,10)||0)*1000+(parseInt(g.value,10)||0);
+    }
+    if(g.value.trim()==='')return null;
+    return parseInt(g.value,10)||0;
+  }
+  function onEnter(fn){ panel.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')fn();})); }
+  function focusFirst(){ const i=panel.querySelector('input'); i&&i.focus(); }
+  function randStep(lo,hi,step){ const n=Math.floor((hi-lo)/step)+1; return lo+Math.floor(Math.random()*n)*step; }
+
+  /* ---------- PRACTICE ---------- */
+  function buildPractice(){
+    screenLabel.textContent='よみとり';
+    answerHidden=true; showScreen('– – –',false);
+    panel.innerHTML=`<div class="pad">
+      <button class="btn primary" id="rnd10">ランダム（10g）</button>
+      <button class="btn primary" id="rnd100">ランダム（100g）</button>
+      <button class="btn ghost" id="toZero">0にもどす</button>
+      <button class="btn reveal" id="toggle">答えを表示</button></div>`;
+    const tg=document.getElementById('toggle');
+    document.getElementById('rnd10').onclick=()=>animateTo(randStep(0,cfg.max,10),()=>{ if(!answerHidden)showScreen(screenValue(grams),true); });
+    document.getElementById('rnd100').onclick=()=>animateTo(randStep(0,cfg.max,100),()=>{ if(!answerHidden)showScreen(screenValue(grams),true); });
+    document.getElementById('toZero').onclick=()=>animateTo(0,()=>{ if(!answerHidden)showScreen(screenValue(grams),true); });
+    tg.onclick=()=>{ answerHidden=!answerHidden; tg.textContent=answerHidden?'答えを表示':'答えを隠す'; showScreen(answerHidden?'– – –':screenValue(grams),!answerHidden); };
+  }
+
+  /* ---------- QUIZ ---------- */
+  let qScore={correct:0,total:0,streak:0};
+  function newQuiz(){
+    const v=randStep(10,cfg.max,10);
+    animateTo(v); showScreen('– – –',false);
+    const fb=document.getElementById('qfb'); if(fb){fb.className='feedback';fb.textContent='';}
+    panel.querySelectorAll('input').forEach(i=>i.value=''); focusFirst();
+  }
+  function buildQuiz(){
+    screenLabel.textContent='こたえ';
+    qScore={correct:0,total:0,streak:0};
+    const two=cfg.max===2000;
+    panel.innerHTML=`<div class="q">このはかりは　何${two?'kg何g':'g'}？</div>
+      <div class="inputrow">${inputsHTML(two)}</div>
+      <div class="pad"><button class="btn primary" id="check">こたえあわせ</button>
+        <button class="btn ghost" id="next">つぎのもんだい</button></div>
+      <div class="feedback" id="qfb"></div>
+      <div class="score" id="qscore"></div>`;
+    updateScore();
+    document.getElementById('next').onclick=newQuiz;
+    document.getElementById('check').onclick=checkQuiz;
+    onEnter(checkQuiz);
+    newQuiz();
+  }
+  function updateScore(){ const s=document.getElementById('qscore'); if(s)s.textContent=`せいかい ${qScore.correct} ／ ${qScore.total}　　れんぞく ${qScore.streak}`; }
+  function checkQuiz(){
+    const two=cfg.max===2000;
+    const ans=readAnswer(two); const fb=document.getElementById('qfb');
+    if(ans===null){ fb.className='feedback ng'; fb.textContent='数字を入れてね'; return; }
+    qScore.total++;
+    if(ans===grams){ qScore.correct++; qScore.streak++; fb.className='feedback ok'; fb.innerHTML='せいかい！〇'; }
+    else{ qScore.streak=0; fb.className='feedback ng'; fb.innerHTML='ざんねん…✕<small>こたえは '+screenValue(grams)+'</small>'; }
+    showScreen(screenValue(grams),true); updateScore();
+  }
+
+  /* ---------- PREDICT ---------- */
+  const OBJECTS=[
+    {e:'🥚',n:'たまご',g:60},{e:'🍌',n:'バナナ',g:150},{e:'🍎',n:'りんご',g:300},
+    {e:'🍊',n:'みかん',g:100},{e:'🍅',n:'トマト',g:150},{e:'🥔',n:'じゃがいも',g:150},
+    {e:'🥕',n:'にんじん',g:200},{e:'🧅',n:'たまねぎ',g:200},{e:'🍞',n:'食パン1きん',g:400},
+    {e:'📕',n:'国語の教科書',g:300},{e:'📱',n:'スマートフォン',g:170},{e:'⚾',n:'やきゅうボール',g:145},
+    {e:'🍚',n:'ごはん1ぱい',g:150},{e:'👟',n:'スニーカー1足',g:700},{e:'🏀',n:'バスケットボール',g:600},
+    {e:'🥤',n:'ジュース（500mL）',g:520},{e:'🧴',n:'シャンプー',g:600},
+    {e:'🥛',n:'牛にゅう1本（1L）',g:1030},{e:'🎒',n:'ランドセル',g:1200},{e:'🍍',n:'パイナップル',g:1500},{e:'🐱',n:'子ねこ',g:1000}
+  ];
+  let curObj=null;
+  function pickObject(){
+    const pool=OBJECTS.filter(o=>o.g<=cfg.max);
+    let o; do{ o=pool[Math.floor(Math.random()*pool.length)]; }while(pool.length>1&&o===curObj);
+    curObj=o; return o;
+  }
+  function newPredict(){
+    const o=pickObject();
+    const oe=panel.querySelector('.emoji'), on=panel.querySelector('.objname');
+    oe.textContent=o.e; on.textContent=o.n;
+    setNeedle(0); showScreen('– – –',false);
+    const fb=document.getElementById('pfb'); if(fb){fb.className='feedback';fb.textContent='';}
+    panel.querySelectorAll('input').forEach(i=>i.value=''); focusFirst();
+  }
+  function buildPredict(){
+    screenLabel.textContent='じっさいの重さ';
+    const two=cfg.max===2000;
+    panel.innerHTML=`<div class="obj"><div class="emoji"></div><div class="objname"></div></div>
+      <div class="q">何${two?'kg何g':'g'}だとおもう？　よそうしよう</div>
+      <div class="inputrow">${inputsHTML(two)}</div>
+      <div class="pad"><button class="btn reveal" id="reveal2">答えを見る</button>
+        <button class="btn ghost" id="nextobj">つぎのもの</button></div>
+      <div class="feedback" id="pfb"></div>`;
+    document.getElementById('nextobj').onclick=newPredict;
+    document.getElementById('reveal2').onclick=revealPredict;
+    onEnter(revealPredict);
+    newPredict();
+  }
+  function revealPredict(){
+    const two=cfg.max===2000;
+    const pred=readAnswer(two);
+    const actual=clamp(Math.round(curObj.g/cfg.minor)*cfg.minor,0,cfg.max);
+    animateTo(actual,()=>showScreen(screenValue(actual),true));
+    const fb=document.getElementById('pfb');
+    if(pred===null){ fb.className='feedback'; fb.innerHTML='<small>じっさいは '+screenValue(actual)+' でした</small>'; return; }
+    const diff=Math.abs(pred-actual);
+    const near=Math.max(30,cfg.max*0.03);
+    if(diff===0){ fb.className='feedback ok'; fb.innerHTML='ピッタリ！すごい！'; }
+    else if(diff<=near){ fb.className='feedback ok'; fb.innerHTML='おしい！とても近い<small>じっさいは '+screenValue(actual)+'（よそうとの差 '+diff+'g）</small>'; }
+    else{ fb.className='feedback'; fb.innerHTML='<small>じっさいは '+screenValue(actual)+'（よそうとの差 '+diff+'g）</small>'; }
+  }
+
+  /* ---------- CONVERT (always 2kg) ---------- */
+  let cVal=0, cType='toKgG';
+  function newConvert(){
+    cVal=randStep(1010,1990,10); if(cVal%1000===0)cVal+=10;
+    cType=Math.random()<0.5?'toKgG':'toG';
+    setNeedle(cVal);
+    const q=document.getElementById('cq');
+    if(cType==='toKgG'){ showScreen(fmtG(cVal),true); q.textContent='何kg何gかな？'; }
+    else { showScreen(fmtKgG(cVal),true); q.textContent='何gかな？'; }
+    const row=document.getElementById('crow');
+    row.innerHTML=inputsHTML(cType==='toKgG');
+    const fb=document.getElementById('cfb'); fb.className='feedback'; fb.textContent='';
+    onEnter(checkConvert); focusFirst();
+  }
+  function buildConvert(){
+    screenLabel.textContent='へんかんもと';
+    panel.innerHTML=`<div class="q" id="cq"></div>
+      <div class="inputrow" id="crow"></div>
+      <div class="pad"><button class="btn primary" id="ccheck">こたえあわせ</button>
+        <button class="btn ghost" id="cnext">つぎ</button></div>
+      <div class="feedback" id="cfb"></div>`;
+    document.getElementById('cnext').onclick=newConvert;
+    document.getElementById('ccheck').onclick=checkConvert;
+    newConvert();
+  }
+  function checkConvert(){
+    const ans=readAnswer(cType==='toKgG'); const fb=document.getElementById('cfb');
+    if(ans===null){ fb.className='feedback ng'; fb.textContent='数字を入れてね'; return; }
+    if(ans===cVal){ fb.className='feedback ok'; fb.innerHTML='せいかい！〇<small>'+fmtKgG(cVal)+' ＝ '+fmtG(cVal)+'</small>'; }
+    else{ fb.className='feedback ng'; fb.innerHTML='ざんねん…✕<small>'+fmtKgG(cVal)+' ＝ '+fmtG(cVal)+'</small>'; }
+  }
+
+  /* ---------- mode / range switching ---------- */
+  function setLocked(lock){ svg.classList.toggle('locked',lock); }
+  function enterMode(m){
+    mode=m;
+    document.querySelectorAll('.modebar button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+    setLocked(m!=='practice');
+    note.style.display = (m==='practice')?'block':'none';
+    if(m==='convert'){ rangeBar.classList.add('hide'); if(cfg.max!==2000) selectRange(2000,true); }
+    else rangeBar.classList.remove('hide');
+    if(m==='practice')buildPractice();
+    else if(m==='quiz')buildQuiz();
+    else if(m==='predict')buildPredict();
+    else if(m==='convert')buildConvert();
+  }
+  document.querySelectorAll('.modebar button').forEach(b=>b.onclick=()=>enterMode(b.dataset.mode));
+
+  const r1=document.getElementById('range1'), r2=document.getElementById('range2');
+  function selectRange(max,quiet){
+    cfg=CONFIG[max]; const is1=max===1000;
+    r1.classList.toggle('active',is1); r2.classList.toggle('active',!is1);
+    unitMark.textContent=is1?'g':'kg / g';
+    drawScale(); setNeedle(0);
+    if(!quiet) enterMode(mode); // rebuild current mode for the new range
+  }
+  r1.onclick=()=>selectRange(1000);
+  r2.onclick=()=>selectRange(2000);
+
+  // init
+  drawScale(); setNeedle(0); enterMode('practice');
+})();
+</script>
+</body>
+</html>
